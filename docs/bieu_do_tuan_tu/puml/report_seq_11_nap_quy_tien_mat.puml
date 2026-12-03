@@ -1,0 +1,30 @@
+@startuml
+skinparam style strictuml
+skinparam monochrome true
+skinparam backgroundColor #FFFFFF
+hide footbox
+autonumber
+mainframe [Biểu đồ tuần tự chức năng Nạp quỹ tiền mặt cho trạm ATM]
+
+actor "Quản trị viên\n(Quản trị mạng NOC)" as Admin
+boundary "frmNapQuyNOC\n(Hộp thoại Nạp quỹ NOC)" as UI
+control "ctrQuanLyQuy\n(ATMNetworkManager)" as Ctr
+entity "e_MangLuoiATM\n(CSDL atm_network.dat)" as DB
+
+Admin -> UI : Nhấn nút "+ Nạp quỹ tiền mặt" trên NOC Dashboard
+activate UI
+UI --> Admin : Hiển thị hộp thoại chọn trạm ATM & số tiền cần tiếp quỹ
+Admin -> UI : Chọn trạm (ATM01/ATM02/ATM03), chọn/nhập số tiền -> xác nhận nạp quỹ
+UI -> Ctr : addCash(atmId, amount)
+activate Ctr
+Ctr -> DB : Tải atm_network.dat, cộng cashVault += amount
+activate DB
+Ctr -> DB : Ghi nhật ký [TIẾP QUỸ] với số tiền vừa nạp & lưu xuống tệp
+DB --> Ctr : Cập nhật tồn quỹ hoàn tất
+deactivate DB
+Ctr --> UI : Trả về kết quả thành công
+deactivate Ctr
+UI -> UI : Gọi refreshFromNetwork() cập nhật cột Tồn quỹ trên bảng trạm ATM
+UI --> Admin : Hiển thị thông báo nạp tiền quỹ vào khay máy ATM thành công
+deactivate UI
+@enduml

@@ -1,0 +1,55 @@
+@startuml uc_tong_quat_cap_nhat_email_bao_mat
+skinparam monochrome true
+skinparam shadowing false
+skinparam linetype ortho
+skinparam defaultFontName "Times New Roman"
+
+actor "Chủ thẻ" as User
+actor "Admin" as Admin
+
+rectangle "Hệ thống EPU Bank ATM" {
+  usecase "Rút tiền mặt" as UC_Withdraw
+  usecase "Chuyển khoản\nliên tài khoản" as UC_Transfer
+  usecase "Thay đổi mã PIN" as UC_Pin
+  usecase "Xem lịch sử &\nSao kê giao dịch" as UC_History
+  usecase "In / Xuất biên lai" as UC_Receipt
+  usecase "Cập nhật\nEmail OTP" as UC_Email
+
+  usecase "Đăng nhập" as UC_Login
+
+  usecase "Giám sát mạng lưới\nATM (Heartbeat)" as ADM_Monitor
+  usecase "Đặt chế độ\nBảo trì trạm ATM" as ADM_Maint
+  usecase "Kích hoạt hoạt động\ntrạm ATM" as ADM_Online
+  usecase "Nạp quỹ tiền mặt\n(Tiếp quỹ ATM)" as ADM_Cash
+  usecase "Làm mới & Xem\nnhật ký mạng lưới" as ADM_Log
+  usecase "Bảo mật thẻ / Email" as ADM_Sec
+}
+
+User --> UC_Withdraw
+User --> UC_Transfer
+User --> UC_Pin
+User --> UC_History
+User --> UC_Receipt
+User --> UC_Email
+
+UC_Withdraw ..> UC_Login : <<include>>
+UC_Transfer ..> UC_Login : <<include>>
+UC_Pin ..> UC_Login : <<include>>
+UC_History ..> UC_Login : <<include>>
+UC_Receipt ..> UC_Login : <<include>>
+UC_Email ..> UC_Login : <<include>>
+
+Admin --> ADM_Monitor
+Admin --> ADM_Maint
+Admin --> ADM_Online
+Admin --> ADM_Cash
+Admin --> ADM_Log
+Admin --> ADM_Sec
+
+ADM_Monitor ..> UC_Login : <<include>>
+ADM_Maint ..> UC_Login : <<include>>
+ADM_Online ..> UC_Login : <<include>>
+ADM_Cash ..> UC_Login : <<include>>
+ADM_Log ..> UC_Login : <<include>>
+ADM_Sec ..> UC_Login : <<include>>
+@enduml

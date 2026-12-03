@@ -1,0 +1,42 @@
+@startuml
+skinparam style strictuml
+skinparam monochrome true
+skinparam backgroundColor #FFFFFF
+hide footbox
+autonumber
+mainframe [Biểu đồ tuần tự chức năng Đặt Chế độ Bảo trì trạm ATM]
+
+actor "Quản trị viên\n(Quản trị mạng NOC)" as Admin
+boundary "frmBaoTriNOC\n(Hộp thoại Bảo trì NOC)" as UI
+control "ctrDieuKhienTram\n(ATMNetworkManager)" as Ctr
+entity "e_MangLuoiATM\n(CSDL atm_network.dat)" as DB
+
+Admin -> UI : Nhấn nút "● Đặt Chế độ Bảo trì" trên thanh điều khiển NOC
+activate UI
+UI --> Admin : Hiển thị danh sách trạm (ATM01 / ATM02 / ATM03)
+Admin -> UI : Chọn cây ATM & nhấn "● Xác nhận Bảo trì"
+UI -> Ctr : getAllStations().get(atmId)
+activate Ctr
+Ctr -> DB : Đọc trạng thái hiện tại của trạm từ atm_network.dat
+activate DB
+DB --> Ctr : Thông tin ATMStation
+deactivate DB
+Ctr --> UI : Trả về status của trạm
+deactivate Ctr
+
+alt Trạm đã đang ở trạng thái MAINTENANCE
+    UI --> Admin : Thông báo "Trạm hiện ĐÃ ĐANG Ở CHẾ ĐỘ BẢO TRÌ rồi!"
+else Trạm chưa bảo trì
+    UI -> Ctr : setStationMaintenance(atmId)
+    activate Ctr
+    Ctr -> DB : Đặt status = "MAINTENANCE", ghi log [BẢO TRÌ] & saveData()
+    activate DB
+    DB --> Ctr : Lưu thành công
+    deactivate DB
+    Ctr --> UI : Hoàn tất cập nhật
+    deactivate Ctr
+    UI -> UI : Gọi refreshFromNetwork() cập nhật bảng trạm & thẻ đếm NOC
+    UI --> Admin : Thông báo chuyển trạm sang chế độ BẢO TRÌ thành công
+end
+deactivate UI
+@enduml

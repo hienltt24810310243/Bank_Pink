@@ -1,0 +1,35 @@
+@startuml
+left to right direction
+skinparam monochrome true
+skinparam shadowing false
+
+actor "Chủ thẻ" as User
+actor "Admin NOC" as Admin
+usecase "Thực hiện 4 chức năng\nđược bảo vệ OTP" as SecFlow
+usecase "Xác thực Email OTP\n2 lớp (120s / 3 lần)" as OtpCore
+usecase "Kiểm tra Phiên duy nhất\n(ACTIVE_SESSIONS)" as L1
+usecase "Kiểm tra Di chuyển nhanh\n(Velocity < 5 phút)" as L2
+
+usecase "Gửi mã OTP thật qua\nGmail SMTP (TLSv1.2)" as SmtpSend
+usecase "Lưu Hộp thư mô phỏng\n(OTP_Inbox_<STK>.txt)" as SimInbox
+usecase "Cấu hình nhanh\nGmail App Password" as QuickCfg
+usecase "Cảnh báo giao dịch\ngiá trị >= 2 triệu" as HighVal
+
+usecase "Ứng phó & Xử lý\nsự cố bảo mật" as AdminSec
+usecase "Khóa thẻ khẩn cấp &\nThu hồi phiên kẻ gian" as Freeze
+usecase "Kiểm tra & Gửi thử\nGmail SMTP trên NOC" as SmtpTest
+
+User -- SecFlow
+SecFlow ..> OtpCore : <<include>>
+SecFlow ..> L1 : <<include>>
+SecFlow ..> L2 : <<include>>
+
+SmtpSend ..> OtpCore : <<extend>>
+SimInbox ..> OtpCore : <<extend>>
+QuickCfg ..> OtpCore : <<extend>>
+HighVal ..> OtpCore : <<extend>>
+
+Admin -- AdminSec
+Freeze ..> AdminSec : <<extend>>
+SmtpTest ..> AdminSec : <<extend>>
+@enduml

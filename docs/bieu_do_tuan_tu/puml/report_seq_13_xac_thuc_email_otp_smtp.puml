@@ -1,0 +1,46 @@
+@startuml
+skinparam style strictuml
+skinparam monochrome true
+skinparam backgroundColor #FFFFFF
+hide footbox
+autonumber
+mainframe [Biểu đồ tuần tự chức năng Gửi & Xác thực Email OTP (Gmail SMTP)]
+
+actor "Chủ thẻ\n(Khách hàng)" as User
+boundary "frmXacThucOTP\n(Hộp thoại Email OTP)" as UI
+control "ctrEmailOTP\n(EmailOtpService)" as OtpSvc
+entity "e_MayChuGmail\n(smtp.gmail.com / OTP_Inbox)" as Mail
+
+UI -> OtpSvc : Gửi CMD_REQUEST_OTP -> issueAndSendOtp(accNum, owner, email, stationId, reason)
+activate UI
+activate OtpSvc
+OtpSvc -> OtpSvc : Sinh mã OTP 6 số SecureRandom (TTL 120s, tối đa 3 lần nhập sai)
+OtpSvc -> Mail : Lưu bản sao dự phòng ra OTP_Inbox_<STK>.txt & tải smtp_config.properties
+alt Đã cấu hình Gmail SMTP & App Password (isSmtpConfigured = true)
+    OtpSvc -> Mail : Kết nối TCP/TLSv1.2 (STARTTLS 587 / SSL 465), AUTH LOGIN, gửi MIME UTF-8
+    activate Mail
+    Mail --> OtpSvc : 250 OK (Gửi Email thật thành công) / hoặc mã lỗi 535/534
+    deactivate Mail
+else Chưa cấu hình Gmail SMTP hoặc gửi lỗi
+    OtpSvc -> OtpSvc : Ghi log thông báo sử dụng Hộp thư mô phỏng cục bộ
+end
+OtpSvc --> UI : Trả về OtpDeliveryResult (statusMessage)
+deactivate OtpSvc
+UI --> User : Hiển thị hộp thoại nhập 6 chữ số OTP & trạng thái gửi thư
+
+opt Chủ thẻ bấm "Cấu hình Gmail SMTP" ngay trên hộp thoại OTP
+    User -> UI : Bấm "Cấu hình Gmail SMTP" -> (tuỳ chọn mở myaccount.google.com/apppasswords)
+    User -> UI : Nhập Gmail người gửi + App Password 16 ký tự -> "Lưu & Gửi lại OTP thật"
+    UI -> OtpSvc : saveSmtpConfig("smtp.gmail.com", "587", true, user, appPass) -> ghi smtp_config.properties
+    UI -> OtpSvc : SwingWorker tự động gọi gửi lại OTP qua Gmail thật
+end
+
+alt Chủ thẻ nhập mã 6 số & bấm "Xác nhận OTP"
+    User -> UI : Nhập mã OTP -> xác nhận
+    UI --> User : Trả mã OTP cho giao dịch gọi verifyOtp() kiểm tra khớp & hiệu lực 120s
+else Chủ thẻ bấm "Hủy bỏ"
+    User -> UI : Hủy bỏ xác thực
+    UI --> User : Hủy thao tác bảo mật an toàn
+end
+deactivate UI
+@enduml

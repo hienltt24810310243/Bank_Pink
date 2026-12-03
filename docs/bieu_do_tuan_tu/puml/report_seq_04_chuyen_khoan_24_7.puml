@@ -1,0 +1,61 @@
+@startuml
+skinparam style strictuml
+skinparam monochrome true
+skinparam backgroundColor #FFFFFF
+hide footbox
+autonumber
+mainframe [Biểu đồ tuần tự chức năng Chuyển khoản liên tài khoản 24/7]
+
+actor "Chủ thẻ\n(Khách hàng)" as User
+boundary "frmChuyenKhoan\n(Giao diện Chuyển khoản)" as UI
+control "ctrChuyenKhoan\n(Server / ATMService)" as Ctr
+control "ctrEmailOTP\n(EmailOtpService)" as OTP
+entity "e_TaiKhoan\n(CSDL atm_data & Log)" as DB
+
+opt Kiểm tra tên chủ tài khoản thụ hưởng
+    User -> UI : Nhập STK nhận -> nhấn "Kiểm tra tên"
+    activate UI
+    UI -> Ctr : Gửi CMD_GET_ACCOUNT(toAcc) / getAccount(toAcc)
+    activate Ctr
+    Ctr -> DB : Tìm kiếm tài khoản đích trong atm_data.dat
+    DB --> Ctr : Thông tin Account người nhận / null
+    Ctr --> UI : Tên người nhận hoặc báo không tìm thấy
+    deactivate Ctr
+    UI --> User : Hiển thị badge tên chủ tài khoản thụ hưởng
+    deactivate UI
+end
+
+User -> UI : Nhập số tiền, nội dung -> nhấn "Xác nhận chuyển tiền"
+activate UI
+loop Xác thực chuyển khoản & Email OTP
+    UI -> Ctr : Gửi lệnh CMD_TRANSFER(fromAcc, toAcc, amt, note, token, otpCode)
+    activate Ctr
+    critical Khóa đồng thời 2 STK (STK nhỏ -> STK lớn) chống Deadlock
+        Ctr -> DB : Tải dữ liệu kiểm tra trạm hoạt động, SessionToken,\nnguồn/đích tồn tại, số tiền > 0 & số dư giữ lại >= 50.000
+        DB --> Ctr : Trạng thái hợp lệ
+        alt Chưa có mã otpCode
+            Ctr --> UI : Yêu cầu xác thực Email OTP (ERR_OTP_REQUIRED)
+        else Đã nhập mã otpCode
+            Ctr -> OTP : verifyOtp(fromAcc, otpCode)
+            activate OTP
+            OTP --> Ctr : Xác thực OTP thành công
+            deactivate OTP
+            Ctr -> DB : Trừ tiền nguồn, cộng tiền đích, ghi Transaction cả 2 bên,\ncập nhật nhật ký mạng lưới & lưu tệp
+            DB --> Ctr : Số dư mới của tài khoản nguồn
+            Ctr --> UI : Trả về kết quả Chuyển khoản thành công
+        end
+    end
+    deactivate Ctr
+    alt Yêu cầu nhập OTP
+        ref over User, UI, OTP
+            Gửi mã Email OTP 6 số & nhập mã xác nhận
+        end ref
+    else Chuyển khoản thành công
+        UI -> UI : Cập nhật số dư Menu chính & thông báo hoàn tất
+        UI --> User : Hiển thị biên nhận chuyển khoản thành công
+    else Lỗi chuyển khoản
+        UI --> User : Thông báo lỗi (STK đích, số dư, OTP sai)
+    end
+end
+deactivate UI
+@enduml

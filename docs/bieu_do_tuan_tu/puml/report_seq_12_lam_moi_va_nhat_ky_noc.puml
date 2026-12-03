@@ -1,0 +1,49 @@
+@startuml
+skinparam style strictuml
+skinparam monochrome true
+skinparam backgroundColor #FFFFFF
+hide footbox
+autonumber
+mainframe [Biểu đồ tuần tự chức năng Làm mới danh sách & Xem Nhật ký mạng lưới]
+
+actor "Quản trị viên\n(Quản trị mạng NOC)" as Admin
+boundary "frmNhatKyNOC\n(Giao diện Bảng trạm & Nhật ký NOC)" as UI
+control "ctrLamMoiLog\n(Đồng bộ & Truy xuất nhật ký)" as Ctr
+entity "e_MangLuoiATM\n(CSDL Trạm ATM & Nhật ký)" as DB
+
+Admin -> UI : Nhấn nút "► Làm mới danh sách"
+activate UI
+UI -> Ctr : Ghi nhật ký sự kiện quản trị đã làm mới và đồng bộ dữ liệu
+activate Ctr
+Ctr -> DB : Đọc tệp mạng lưới, thêm dòng nhật ký và lưu lại xuống tệp
+activate DB
+DB --> Ctr : Lưu thành công
+deactivate DB
+Ctr --> UI : Hoàn tất ghi nhật ký
+deactivate Ctr
+UI -> UI : Gọi hàm đồng bộ dữ liệu mạng lưới (refreshFromNetwork)
+UI -> Ctr : Lấy danh sách các trạm ATM (getAllStations)
+activate Ctr
+Ctr -> DB : Đọc dữ liệu trạm ATM (kiểm tra quá hạn nhịp tim 4,5 giây)
+activate DB
+DB --> Ctr : Trả về danh sách trạm ATM
+deactivate DB
+Ctr --> UI : Trả về danh sách trạm ATM
+deactivate Ctr
+UI -> Ctr : Lấy toàn bộ danh sách nhật ký sự kiện (getAllLogs)
+activate Ctr
+Ctr -> DB : Đọc danh sách nhật ký từ tệp mạng lưới
+activate DB
+DB --> Ctr : Trả về danh sách dòng nhật ký
+deactivate DB
+Ctr --> UI : Trả về danh sách dòng nhật ký
+deactivate Ctr
+opt Có dòng nhật ký mới phát sinh so với lần in trước
+    loop Với từng dòng nhật ký mới chưa hiển thị
+        UI -> UI : Nối thêm dòng nhật ký mới vào khung văn bản nhật ký
+        UI -> UI : Cập nhật số dòng đã in và cuộn xuống cuối khung nhật ký
+    end
+end
+UI --> Admin : Hiển thị bảng trạm ATM mới nhất và nhật ký sự kiện trực tiếp
+deactivate UI
+@enduml

@@ -1,0 +1,155 @@
+@startuml fig_2_3_bieu_do_lop_he_thong
+skinparam monochrome true
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+left to right direction
+title 2.3. Biểu đồ lớp của hệ thống (EPU Bank ATM Java)
+
+package "com.epu.bank.app & ui" {
+  class MainApp {
+    + main(args: String[]): void
+  }
+  class ATMConsoleApp {
+    - atmService: ATMService
+    - socketClient: BankSocketClient
+    + main(args: String[]): void
+  }
+  class ATMMainFrame {
+    - atmService: ATMService
+    - socketClient: BankSocketClient
+    - currentAccount: Account
+    - currentAtmId: String
+    - currentSessionToken: String
+    + showScreen(cardName: String): void
+    + refreshCurrentAccount(): void
+    + switchTheme(mode: ThemeMode): void
+  }
+  class ReceiptDialog {
+    - account: Account
+    - selectedTransactions: List<Transaction>
+    + rebuildPaperPreview(): void
+    + buildReceiptText(): String
+  }
+  class NOCServerDashboardFrame {
+    - atmService: ATMService
+    + refreshFromNetwork(): void
+    + logEvent(msg: String): void
+  }
+  class AdminLoginDialog {
+    - atmService: ATMService
+    + isAuthenticated(): boolean
+  }
+}
+
+package "com.epu.bank.net" {
+  class BankSocketClient {
+    - host: String
+    - port: int
+    + isConnected(): boolean
+    + send(req: SocketRequest): SocketResponse
+  }
+  class BankSocketServer {
+    + DEFAULT_PORT: int = 8888
+    - atmService: ATMService
+    + startDefaultIfNeeded(): BankSocketServer
+    + processRequest(req: SocketRequest): SocketResponse
+  }
+  class BankSocketProtocol
+  class SocketSecurityUtil {
+    + signRequest(req: SocketRequest): void
+    + verifyRequest(req: SocketRequest): boolean
+  }
+}
+
+package "com.epu.bank.services" {
+  class ATMService {
+    + SESSION_TIMEOUT_MS: long
+    + VELOCITY_WINDOW_MS: long
+    + HIGH_VALUE_OTP_THRESHOLD: double
+    + hashSha256(raw: String): String
+    + loginSession(acc, pin, stationId)
+    + withdrawWithSecurity(...)
+    + transferWithSecurity(...)
+    + changePinWithSecurity(...)
+    + verifyOtpForHistory(...)
+    + unlockAccount(acc) / lockAccountEmergency(acc)
+    + loginAdmin(adminId, pwd): String
+  }
+  class ATMNetworkManager {
+    + TIMEOUT_MS: long = 4500L
+    + sendHeartbeat(stationId, ip): void
+    + setStationMaintenance(stationId): void
+    + addCash(stationId, amount): void
+    + ensureSufficientCashVault(stationId, amount): void
+    + getAllStations(): Map<String, ATMStation>
+  }
+  class EmailOtpService {
+    + OTP_TTL_MS: long = 120000L
+    + issueAndSendOtp(...)
+    + verifyOtp(acc, code): boolean
+    + sendEmailViaSmtp(...)
+  }
+}
+
+package "com.epu.bank.models & storage & exceptions" {
+  class Account {
+    + DAILY_WITHDRAW_LIMIT: double
+    - accountNumber: String
+    - pin: String
+    - ownerName: String
+    - balance: double
+    - isLocked: boolean
+    - email: String
+    - dailyWithdrawnAmount: double
+    - lastStationId: String
+    - lastTxEpochMs: long
+    + getRemainingDailyWithdrawLimit(): double
+    + addTransaction(tx: Transaction): void
+  }
+  class Transaction {
+    - transactionId: String
+    - type: String
+    - amount: double
+    - balanceAfter: double
+    - timestamp: String
+    - status: String
+  }
+  class ATMStation {
+    - stationId: String
+    - name: String
+    - location: String
+    - status: String
+    - cashVault: double
+    + isOnline(maxAgeMs: long): boolean
+  }
+  class FileStorageManager {
+    + loadAccounts(): Map<String, Account>
+    + saveAccounts(accounts): boolean
+  }
+  class AccountLockedException <<exception>>
+  class InsufficientFundsException <<exception>>
+  class InvalidAmountException <<exception>>
+  class InvalidCredentialsException <<exception>>
+}
+
+MainApp ..> ATMMainFrame
+ATMMainFrame --> BankSocketClient
+ATMMainFrame --> ATMService
+ATMMainFrame --> ReceiptDialog
+ATMConsoleApp --> BankSocketClient
+ATMConsoleApp --> ATMService
+NOCServerDashboardFrame --> AdminLoginDialog
+NOCServerDashboardFrame --> ATMService
+NOCServerDashboardFrame --> ATMNetworkManager
+BankSocketClient ..> BankSocketProtocol
+BankSocketClient ..> SocketSecurityUtil
+BankSocketClient ..> BankSocketServer : TCP :8888
+BankSocketServer --> ATMService
+BankSocketServer ..> SocketSecurityUtil
+ATMService ..> FileStorageManager
+ATMService ..> ATMNetworkManager
+ATMService ..> EmailOtpService
+ATMService --> Account
+Account "1" *-- "0..*" Transaction
+ATMNetworkManager "1" *-- "1..*" ATMStation
+@enduml

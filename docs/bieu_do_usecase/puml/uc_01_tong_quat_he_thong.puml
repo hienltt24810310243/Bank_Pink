@@ -1,0 +1,55 @@
+@startuml
+left to right direction
+skinparam monochrome true
+skinparam shadowing false
+skinparam packageStyle rectangle
+
+actor "Chủ thẻ\n(Khách hàng)" as User
+actor "Quản trị viên\n(Admin NOC)" as Admin
+
+rectangle "Hệ thống Giao dịch Ngân hàng & Mạng lưới ATM (EPU Bank ATM)" {
+    usecase "Đăng nhập Chủ thẻ\n(Thẻ/STK & PIN)" as LoginUser
+    usecase "Rút tiền mặt" as Withdraw
+    usecase "Chuyển khoản 24/7" as Transfer
+    usecase "Đổi mã PIN" as ChangePin
+    usecase "Xem Tất cả Lịch sử\n& Sao kê" as History
+    usecase "Tùy chọn trường &\nIn Biên lai (.txt)" as Receipt
+    usecase "Cập nhật Email OTP" as UpdateEmail
+    usecase "Nạp tiền vào TK\n(Console)" as Deposit
+    usecase "Đăng xuất phiên" as LogoutUser
+    usecase "Xác thực Email OTP\n(6 số - 120s)" as OtpAuth
+    usecase "Cấu hình nhanh\nGmail SMTP" as SmtpQuick
+
+    usecase "Đăng nhập Admin NOC" as LoginAdmin
+    usecase "Giám sát mạng lưới\n& Heartbeat" as Monitor
+    usecase "Đặt Bảo trì &\nKích hoạt Online" as Maint
+    usecase "Nạp quỹ tiền mặt\ntrạm ATM" as AddCash
+    usecase "Làm mới & Xem\nNhật ký Live Log" as RefreshLog
+    usecase "Bảo mật Thẻ, Email OTP\n& Cấu hình SMTP" as SecCard
+    usecase "Đăng xuất NOC" as LogoutAdmin
+}
+
+User -- LoginUser
+User -- Withdraw
+User -- Transfer
+User -- ChangePin
+User -- History
+User -- UpdateEmail
+User -- Deposit
+User -- LogoutUser
+
+Withdraw ..> OtpAuth : <<include>>
+Transfer ..> OtpAuth : <<include>>
+ChangePin ..> OtpAuth : <<include>>
+History ..> OtpAuth : <<include>>
+SmtpQuick ..> OtpAuth : <<extend>>
+Receipt ..> History : <<extend>>
+
+LoginAdmin -- Admin
+Monitor -- Admin
+Maint -- Admin
+AddCash -- Admin
+RefreshLog -- Admin
+SecCard -- Admin
+LogoutAdmin -- Admin
+@enduml

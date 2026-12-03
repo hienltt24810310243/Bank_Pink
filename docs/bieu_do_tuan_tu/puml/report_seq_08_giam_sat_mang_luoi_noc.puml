@@ -1,0 +1,42 @@
+@startuml
+skinparam style strictuml
+skinparam monochrome true
+skinparam backgroundColor #FFFFFF
+hide footbox
+autonumber
+mainframe [Biểu đồ tuần tự chức năng Giám sát mạng lưới ATM & Heartbeat]
+
+boundary "frmKioskATM\n(ATMMainFrame)" as ATM
+control "ctrSocketTCP\n(BankSocketClient/Server)" as Sock
+control "ctrMangLuoi\n(ATMNetworkManager)" as NetMgr
+boundary "frmGiamSatNOC\n(NOCServerDashboardFrame)" as NOC
+entity "e_MangLuoiATM\n(CSDL atm_network.dat)" as NetDB
+
+loop Định kỳ gửi tín hiệu nhịp tim (Heartbeat) từ các cây ATM
+    ATM ->> Sock : Ký HMAC-SHA256 & gửi CMD_HEARTBEAT(stationId, IP) qua TCP 8888
+    activate Sock
+    Sock -> Sock : verifyRequest(req) kiểm tra chữ ký & timestamp <= 60s
+    alt Kết nối TCP thành công & chữ ký hợp lệ
+        Sock -> NetMgr : sendHeartbeat(stationId, ip)
+        activate NetMgr
+        NetMgr -> NetDB : Cập nhật lastHeartbeat, IP, status="ONLINE" & saveData()
+        deactivate NetMgr
+        Sock --> ATM : SocketResponse(OK) -> cập nhật badge Trực tuyến
+    else Mất kết nối TCP (IOException)
+        Sock --> ATM : Chuyển badge "Chế độ cục bộ" & gọi ghi Heartbeat cục bộ
+    end
+    deactivate Sock
+end
+
+loop Bộ đếm Timer 1000 ms trên Trung tâm giám sát NOC
+    NOC -> NetMgr : getAllStations() & getAllLogs()
+    activate NetMgr
+    NetMgr -> NetDB : Đọc atm_network.dat & đánh dấu OFFLINE nếu quá TIMEOUT_MS (4,5s)
+    activate NetDB
+    DB --> NetMgr : Danh sách trạm ATM & nhật ký sự kiện
+    deactivate NetDB
+    NetMgr --> NOC : Map<String, ATMStation> & List<String> logs
+    deactivate NetMgr
+    NOC -> NOC : Cập nhật 4 thẻ đếm (ONLINE/OFFLINE/BẢO TRÌ), bảng tblAtms & đồng hồ
+end
+@enduml

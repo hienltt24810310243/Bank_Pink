@@ -1,0 +1,47 @@
+@startuml
+skinparam style strictuml
+skinparam monochrome true
+skinparam backgroundColor #FFFFFF
+hide footbox
+autonumber
+mainframe [Biểu đồ tuần tự chức năng Xem Tất cả Lịch sử & Sao kê]
+
+actor "Chủ thẻ\n(Khách hàng)" as User
+boundary "frmLichSuGD\n(Màn hình Lịch sử & Sao kê)" as UI
+control "ctrSaoKe\n(Server / ATMService)" as Ctr
+control "ctrEmailOTP\n(EmailOtpService)" as OTP
+entity "e_GiaoDich\n(CSDL atm_data & Log)" as DB
+
+User -> UI : Chọn chức năng "Lịch sử & Sao kê" trên Menu chính
+activate UI
+loop Xác thực bảo mật Email OTP trước khi xem lịch sử
+    UI -> Ctr : Gửi CMD_VERIFY_HISTORY_OTP(stationId, accNum, token, otpCode)
+    activate Ctr
+    critical Khóa ReentrantLock theo STK
+        Ctr -> DB : Kiểm tra trạm hoạt động, SessionToken & tải Account
+        DB --> Ctr : Thông tin Account & danh sách Transaction
+        alt Chưa có mã otpCode
+            Ctr --> UI : Yêu cầu xác thực Email OTP (ERR_OTP_REQUIRED)
+        else Đã có mã otpCode
+            Ctr -> OTP : verifyOtp(accNum, otpCode)
+            activate OTP
+            OTP --> Ctr : Xác thực OTP hợp lệ
+            deactivate OTP
+            Ctr -> DB : Ghi log [SAO KÊ] truy cập lịch sử giao dịch
+            Ctr --> UI : Trả về Account cùng toàn bộ lịch sử giao dịch
+        end
+    end
+    deactivate Ctr
+    alt Yêu cầu nhập Email OTP
+        ref over User, UI, OTP
+            Gửi & xác thực mã Email OTP 6 chữ số
+        end ref
+    else Xác thực thành công
+        UI -> UI : Gọi getAllTransactionsReversed() nạp bảng JTable kèm cột [In]
+        UI --> User : Hiển thị toàn bộ lịch sử giao dịch & nút Chọn tất cả / Bỏ chọn
+    else Lỗi xác thực
+        UI --> User : Thông báo lỗi xác thực OTP
+    end
+end
+deactivate UI
+@enduml

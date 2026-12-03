@@ -1,0 +1,53 @@
+@startuml
+skinparam style strictuml
+skinparam monochrome true
+skinparam backgroundColor #FFFFFF
+hide footbox
+autonumber
+mainframe [Biểu đồ tuần tự chức năng Đổi mã PIN bảo mật]
+
+actor "Chủ thẻ\n(Khách hàng)" as User
+boundary "frmDoiMaPIN\n(Giao diện Đổi mã PIN)" as UI
+control "ctrDoiMaPIN\n(Server / ATMService)" as Ctr
+control "ctrEmailOTP\n(EmailOtpService)" as OTP
+entity "e_TaiKhoan\n(CSDL atm_data & Log)" as DB
+
+User -> UI : Nhập PIN hiện tại, PIN mới (6 số), Xác nhận PIN -> nhấn "Cập nhật mã PIN"
+activate UI
+alt Xác nhận mã PIN mới không khớp
+    UI --> User : Thông báo lỗi "Xác nhận mã PIN mới không trùng khớp!"
+else Hợp lệ ở tầng giao diện
+    loop Xác thực đổi PIN & Email OTP
+        UI -> Ctr : Gửi CMD_CHANGE_PIN(accNum, oldPin, newPin, token, otpCode)
+        activate Ctr
+        critical Khóa ReentrantLock theo STK
+            Ctr -> DB : Kiểm tra trạm hoạt động, SessionToken & tải Account
+            DB --> Ctr : Account hiện tại
+            Ctr -> Ctr : Đối chiếu SHA-256 PIN cũ, kiểm tra 6 chữ số & khác PIN cũ
+            alt Chưa có otpCode
+                Ctr --> UI : Yêu cầu xác thực Email OTP (ERR_OTP_REQUIRED)
+            else Đã nhập otpCode
+                Ctr -> OTP : verifyOtp(accNum, otpCode)
+                activate OTP
+                OTP --> Ctr : OTP hợp lệ
+                deactivate OTP
+                Ctr -> DB : Cập nhật hashSha256(newPin), thêm Transaction "Đổi mã PIN",\nghi nhật ký mạng lưới & lưu tệp
+                DB --> Ctr : Hoàn tất lưu trữ
+                Ctr --> UI : Trả về kết quả Đổi mã PIN thành công
+            end
+        end
+        deactivate Ctr
+        alt Yêu cầu nhập Email OTP
+            ref over User, UI, OTP
+                Gửi mã Email OTP 6 số & xác nhận từ Chủ thẻ
+            end ref
+        else Đổi mã PIN thành công
+            UI -> UI : Xóa trắng 3 ô nhập PIN & quay về Menu chính
+            UI --> User : Thông báo Đổi mã PIN thành công (SHA-256)
+        else Lỗi kiểm tra PIN / OTP
+            UI --> User : Hiển thị thông báo lỗi tương ứng
+        end
+    end
+end
+deactivate UI
+@enduml

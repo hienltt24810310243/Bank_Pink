@@ -1,0 +1,46 @@
+@startuml
+skinparam style strictuml
+skinparam monochrome true
+skinparam backgroundColor #FFFFFF
+hide footbox
+autonumber
+mainframe [Biểu đồ tuần tự Cập nhật Email OTP, Đăng xuất phiên & Nạp tiền]
+
+actor "Chủ thẻ\n(Khách hàng)" as User
+boundary "frmATM\n(ATMMainFrame / Console)" as UI
+control "ctrDichVuATM\n(Server / ATMService)" as Ctr
+entity "e_TaiKhoan\n(atm_data & ACTIVE_SESSIONS)" as DB
+
+alt Luồng A — Cập nhật Email nhận mã OTP (CMD_UPDATE_EMAIL)
+    User -> UI : Trên Menu chính nhấn "Cập nhật Email OTP" & nhập Email mới
+    activate UI
+    UI -> Ctr : Gửi CMD_UPDATE_EMAIL(accNum, newEmail) / gọi updateAccountEmail()
+    activate Ctr
+    Ctr -> DB : Kiểm tra định dạng (@ và .), lưu Email vào atm_data.dat & ghi log
+    Ctr --> UI : Trả về Account đã cập nhật
+    deactivate Ctr
+    UI --> User : Hiển thị Email OTP mới trên thanh thông tin Menu
+    deactivate UI
+else Luồng B — Đăng xuất phiên giao dịch (CMD_LOGOUT)
+    User -> UI : Nhấn "Đăng xuất" hoặc đóng cửa sổ ATM
+    activate UI
+    UI -> Ctr : Gửi CMD_LOGOUT(accNum, sessionToken) / gọi logoutSession()
+    activate Ctr
+    Ctr -> DB : Thu hồi phiên trong ACTIVE_SESSIONS, xóa challenge OTP & ghi log [ĐĂNG XUẤT]
+    Ctr --> UI : Xác nhận đã kết thúc phiên
+    deactivate Ctr
+    UI -> UI : Xóa currentAccount, token & chuyển về màn hình Đăng nhập
+    UI --> User : Hiển thị màn hình CARD_LOGIN
+    deactivate UI
+else Luồng C — Nạp tiền vào tài khoản qua Console / Backend (CMD_DEPOSIT)
+    User -> UI : Chọn Nạp tiền trên ATMConsoleApp & nhập số tiền bội số 50.000 VNĐ
+    activate UI
+    UI -> Ctr : Gửi CMD_DEPOSIT(stationId, accNum, amount, sessionToken)
+    activate Ctr
+    Ctr -> DB : Kiểm tra trạm không Bảo trì, xác thực SessionToken,\ncộng balance += amount, ghi Transaction & cộng quỹ trạm ATM
+    Ctr --> UI : Trả về số dư mới (newBal)
+    deactivate Ctr
+    UI --> User : In thông báo nạp tiền thành công & số dư mới
+    deactivate UI
+end
+@enduml

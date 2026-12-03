@@ -1,0 +1,46 @@
+@startuml
+skinparam style strictuml
+skinparam monochrome true
+skinparam backgroundColor #FFFFFF
+hide footbox
+autonumber
+mainframe [Biểu đồ tuần tự chức năng Đăng nhập Quản trị viên (Admin NOC)]
+
+actor "Quản trị viên\n(Admin NOC)" as Admin
+boundary "frmDangNhapNOC\n(Hộp thoại AdminLoginDialog)" as UI
+control "ctrQuanTriNOC\n(ATMService & Log)" as Ctr
+entity "e_TaiKhoanAdmin\n(ADMIN_ACCOUNTS & Log)" as DB
+
+Admin -> UI : Nhấn "Trung tâm NOC" / mở AdminLoginDialog
+activate UI
+UI --> Admin : Hiển thị form nhập Mã nhân viên & Mật khẩu quản trị
+Admin -> UI : Nhập adminId (NV01/NV02/admin), password -> nhấn "Đăng nhập NOC"
+UI -> Ctr : loginAdmin(adminId, password)
+activate Ctr
+critical Khóa ADMIN_LOCK (ReentrantLock)
+    Ctr -> DB : Tra cứu Exact ID trong ADMIN_ACCOUNTS
+    activate DB
+    DB --> Ctr : AdminProfile (passwordHash, failedAttempts, locked)
+    deactivate DB
+    alt Không tồn tại hoặc tài khoản Admin đã bị khóa (locked = true)
+        Ctr --> UI : Trả về lỗi InvalidCredentialsException / AccountLockedException
+    else Sai mật khẩu quản trị (hashSha256)
+        Ctr -> Ctr : Tăng failedAttempts; nếu đủ 3 lần -> locked = true
+        Ctr --> UI : Thông báo sai mật khẩu / Khóa tài khoản Admin
+    else Mật khẩu hợp lệ
+        Ctr -> Ctr : Đặt lại failedAttempts = 0
+        Ctr --> UI : Trả về displayName quản trị viên
+    end
+end
+deactivate Ctr
+alt Xác thực thất bại
+    UI -> DB : Ghi cảnh báo đăng nhập thất bại vào nhật ký mạng lưới
+    UI -> UI : Xóa trắng ô mật khẩu & cập nhật lblWarning
+    UI --> Admin : Giữ nguyên hộp thoại AdminLoginDialog
+else Xác thực thành công
+    UI -> DB : Ghi log [ADMIN] đăng nhập thành công vào atm_network.dat
+    UI -> UI : Lưu trạng thái xác thực & mở NOCServerDashboardFrame
+    UI --> Admin : Hiển thị bảng điều khiển NOC (TCP Port 8888)
+end
+deactivate UI
+@enduml

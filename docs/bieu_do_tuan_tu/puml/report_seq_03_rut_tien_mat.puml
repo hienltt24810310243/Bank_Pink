@@ -1,0 +1,59 @@
+@startuml
+skinparam style strictuml
+skinparam monochrome true
+skinparam backgroundColor #FFFFFF
+hide footbox
+autonumber
+mainframe [Biểu đồ tuần tự chức năng Rút tiền mặt & Bảo mật OTP]
+
+actor "Chủ thẻ\n(Khách hàng)" as User
+boundary "frmRutTien\n(Giao diện Rút tiền ATM)" as UI
+control "ctrRutTien\n(Server / ATMService)" as Ctr
+control "ctrEmailOTP\n(EmailOtpService)" as OTP
+entity "e_TaiKhoan_Tram\n(atm_data & atm_network)" as DB
+
+User -> UI : Chọn mệnh giá / nhập số tiền -> nhấn "Xác nhận rút tiền"
+activate UI
+loop Chờ xác thực Email OTP nếu hệ thống yêu cầu
+    UI -> Ctr : Gửi lệnh CMD_WITHDRAW (stationId, accNum, amount, token, otpCode)
+    activate Ctr
+    Ctr -> DB : ensureSufficientCashVault(stationId, amount)
+    activate DB
+    DB --> Ctr : Kiểm tra trạng thái không Bảo trì & tồn quỹ đủ chi trả
+    deactivate DB
+    critical Khóa ReentrantLock theo STK
+        Ctr -> Ctr : Kiểm tra SessionToken, bội số 50.000, <= 5 triệu/lần,\nsố dư sau rút >= 50.000, hạn mức ngày <= 10 triệu
+        Ctr -> Ctr : Kiểm tra enforceEmailOtp (Velocity 5 phút, >= 2 triệu, OTP bắt buộc)
+        alt Chưa có mã otpCode
+            Ctr --> UI : Yêu cầu nhập Email OTP (ERR_OTP_REQUIRED)
+        else Đã nhập mã otpCode
+            Ctr -> OTP : verifyOtp(accNum, otpCode) (120s, tối đa 3 lần sai)
+            activate OTP
+            OTP --> Ctr : Kết quả hợp lệ / báo sai OTP
+            deactivate OTP
+            opt Mã OTP hợp lệ
+                Ctr -> DB : Trừ số dư, ghi Transaction, cộng dồn hạn mức ngày,\ntrừ quỹ tiền mặt trạm ATM & lưu tệp
+                DB --> Ctr : Số dư mới (newBal)
+                Ctr --> UI : Trả về kết quả Rút tiền thành công (newBal)
+            end
+        end
+    end
+    deactivate Ctr
+    alt Cần nhập Email OTP
+        ref over User, UI, OTP
+            Phát hành, gửi mã Email OTP 6 số & nhận mã từ Chủ thẻ
+        end ref
+        opt Chủ thẻ nhấn Hủy bỏ OTP
+            break Hủy giao dịch rút tiền
+                UI --> User : Giữ nguyên màn hình Rút tiền
+            end
+        end
+    else Rút tiền thành công
+        UI -> UI : Cập nhật khay nhả tiền, nạp lại số dư & về Menu chính
+        UI --> User : Thông báo rút tiền thành công & mời nhận tiền
+    else Lỗi nghiệp vụ / Bảo trì / Hết quỹ
+        UI --> User : Hiển thị thông báo lỗi cụ thể
+    end
+end
+deactivate UI
+@enduml

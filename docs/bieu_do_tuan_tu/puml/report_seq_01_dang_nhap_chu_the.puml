@@ -1,0 +1,48 @@
+@startuml
+skinparam style strictuml
+skinparam monochrome true
+skinparam backgroundColor #FFFFFF
+hide footbox
+autonumber
+mainframe [Biểu đồ tuần tự chức năng Đăng nhập Chủ thẻ (ATM Kiosk)]
+
+actor "Chủ thẻ\n(Khách hàng)" as User
+boundary "frmDangNhap\n(Giao diện Đăng nhập ATM)" as UI
+control "ctrXacThuc\n(Socket / ATMService)" as Ctr
+entity "e_TaiKhoan\n(CSDL atm_data.dat)" as DB
+
+User -> UI : Nhập Số thẻ / STK và Mã PIN (6 số), nhấn "Đăng nhập"
+activate UI
+UI -> UI : Chuẩn hóa mã thẻ về STK & kiểm tra trạng thái trạm ATM
+UI -> Ctr : loginSession(accNum, pin, stationId) qua TCP 8888 (hoặc cục bộ)
+activate Ctr
+critical Khóa ReentrantLock & Kiểm tra phiên duy nhất
+    Ctr -> Ctr : Kiểm tra ACTIVE_SESSIONS chống đăng nhập 2 cây cùng lúc
+    alt Đã có phiên đang hoạt động tại cây ATM khác còn Online
+        Ctr --> UI : Từ chối phiên đồng thời (ConcurrentSessionException)
+    else Cho phép xác thực tài khoản
+        Ctr -> DB : Tải danh sách tài khoản từ atm_data.dat
+        activate DB
+        DB --> Ctr : Thông tin Account & mã băm PIN SHA-256
+        deactivate DB
+        alt STK không tồn tại hoặc thẻ đã bị khóa (isLocked = true)
+            Ctr --> UI : Trả về lỗi không tồn tại / Thẻ đang bị khóa
+        else Sai mã PIN
+            Ctr -> DB : Tăng failedAttempts (+1); nếu >= 3 đặt isLocked = true & lưu
+            Ctr --> UI : Báo sai PIN (số lần còn lại) hoặc thông báo Khóa thẻ
+        else Mã PIN hợp lệ
+            Ctr -> DB : Đặt failedAttempts = 0 & lưu atm_data.dat
+            Ctr -> Ctr : Tạo sessionToken (UUID) & lưu ACTIVE_SESSIONS
+            Ctr --> UI : Trả về Account & sessionToken
+        end
+    end
+end
+deactivate Ctr
+alt Đăng nhập thành công
+    UI -> UI : Nạp Họ tên, STK, Số dư, Email OTP & chuyển sang Menu chính
+    UI --> User : Hiển thị màn hình Menu chính ATM
+else Đăng nhập thất bại
+    UI --> User : Hiển thị nhãn cảnh báo & hộp thoại thông báo lỗi
+end
+deactivate UI
+@enduml

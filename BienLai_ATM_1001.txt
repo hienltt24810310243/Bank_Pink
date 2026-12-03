@@ -1,0 +1,22 @@
+========================================================
+        NGAN HANG DIEN LUC - EPU BANK (ATM KIOSK)        
+             BIEN LAI SAO KE GIAO DICH ATM              
+========================================================
+Ma giao dich:   TXN-20261121-8898
+Thoi gian in:   21/11/2026 23:28:27
+Tram ATM:       ATM02 - Chi nhánh Đống Đa
+Chu tai khoan:  NGUYỄN VĂN AN
+So tai khoan:   1001
+--------------------------------------------------------
+Thoi gian            | Loai giao dich     |         So tien
+--------------------------------------------------------
+21/11/2026 23:28:13  | Chuyển đi tới Trần Thị Bình |    -500,000 VNĐ
+21/11/2026 23:28:09  | Nhận từ Trần Thị Bình (Nguyen Van An chuyen tien hoc phi) |    +500,000 VNĐ
+15/11/2026 10:15:00  | Rút tiền mặt       |  -1,500,000 VNĐ
+10/11/2026 08:30:00  | Mở tài khoản       | +10,000,000 VNĐ
+--------------------------------------------------------
+SO DU KHA DUNG: 8,500,000 VNĐ
+PHI DICH VU:    0 VND (MIEN PHI)
+========================================================
+CAM ON QUY KHACH DA SU DUNG DICH VU EPU BANK!
+Tong dai ho tro 24/7: 1900 123 456 - www.epu.edu.vn

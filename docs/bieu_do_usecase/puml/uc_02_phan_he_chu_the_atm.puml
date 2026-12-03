@@ -1,0 +1,38 @@
+@startuml
+left to right direction
+skinparam monochrome true
+skinparam shadowing false
+
+actor "Chủ thẻ" as User
+usecase "Sử dụng dịch vụ\nATM EPU Bank" as Main
+usecase "Xác thực & Quản lý\nPhiên giao dịch" as AuthGroup
+usecase "Giao dịch tài chính\ntrực tuyến" as FinGroup
+usecase "Tra cứu Lịch sử &\nIn Biên lai" as HistGroup
+
+usecase "Đăng nhập Chủ thẻ\n(Khóa phiên duy nhất)" as SubLogin
+usecase "Cập nhật Email OTP" as SubEmail
+usecase "Đăng xuất phiên" as SubLogout
+usecase "Rút tiền mặt\n(Hạn mức 10M/ngày)" as SubWithdraw
+usecase "Chuyển khoản 24/7\n(Kiểm tra tên)" as SubTransfer
+usecase "Đổi mã PIN (SHA-256)" as SubPin
+usecase "Nạp tiền (Console)" as SubDeposit
+usecase "Xem Tất cả Lịch sử\ngiao dịch" as SubAllTx
+usecase "Chọn dòng/trường &\nXuất Biên lai Notepad" as SubReceipt
+
+User -- Main
+AuthGroup ..> Main : <<extend>>
+FinGroup ..> Main : <<extend>>
+HistGroup ..> Main : <<extend>>
+
+SubLogin ..> AuthGroup : <<extend>>
+SubEmail ..> AuthGroup : <<extend>>
+SubLogout ..> AuthGroup : <<extend>>
+
+SubWithdraw ..> FinGroup : <<extend>>
+SubTransfer ..> FinGroup : <<extend>>
+SubPin ..> FinGroup : <<extend>>
+SubDeposit ..> FinGroup : <<extend>>
+
+SubAllTx ..> HistGroup : <<extend>>
+SubReceipt ..> HistGroup : <<extend>>
+@enduml

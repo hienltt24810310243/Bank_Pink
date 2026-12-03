@@ -1,0 +1,17 @@
+﻿To: thuyhien012306@gmail.com
+Subject: [EPU Bank ATM] Mã xác thực OTP giao dịch: 248465
+------------------------------------------------------------
+Xin chào Nguyễn Văn An,
+
+Hệ thống EPU Bank phát hiện yêu cầu xác thực bảo mật 2 lớp (OTP):
+- Số tài khoản: 1001
+- Trạm ATM:     ATM01
+- Lý do:        Xác thực mã OTP qua Email cho chức năng: Xem Lịch sử & Sao kê giao dịch
+- Thời gian:    03/12/2026 01:16:47
+
+>>> MÃ XÁC THỰC OTP CỦA BẠN LÀ: 248465 <<<
+(Mã có hiệu lực trong 120 giây và tối đa 3 lần nhập sai. Tuyệt đối không chia sẻ cho người khác!)
+
+Nếu KHÔNG PHẢI bạn đang giao dịch, vui lòng liên hệ tổng đài 1900 123 456 hoặc báo NOC khóa thẻ khẩn cấp!
+Trân trọng,
+Ngân hàng Điện lực - EPU Bank

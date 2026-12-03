@@ -1,0 +1,40 @@
+@startuml
+skinparam style strictuml
+skinparam monochrome true
+skinparam backgroundColor #FFFFFF
+hide footbox
+autonumber
+mainframe [Biểu đồ tuần tự chức năng Quản lý Bảo mật Thẻ & SMTP trên NOC]
+
+actor "Quản trị viên\n(Quản trị mạng NOC)" as Admin
+boundary "frmBaoMatNOC\n(Hộp thoại Quản lý Thẻ & SMTP)" as UI
+control "ctrBaoMat\n(ATMService & EmailOtpService)" as Ctr
+entity "e_DuLieuBaoMat\n(atm_data & smtp_config)" as DB
+
+Admin -> UI : Nhấn nút "Bảo mật Thẻ / Email" trên NOC Dashboard
+activate UI
+UI -> Ctr : Nạp danh sách Account, Admin bị khóa & cấu hình smtp_config.properties
+UI --> Admin : Hiển thị hộp thoại 2 Tab ("Thẻ & Email OTP" | "Cấu hình Gmail SMTP")
+
+alt Tab 1 — Mở khóa thẻ hoặc Tài khoản Admin
+    Admin -> UI : Chọn tài khoản -> nhấn "Mở khóa thẻ"
+    UI -> Ctr : unlockAccount(key) / unlockAdmin(key)
+    Ctr -> DB : Đặt lại failedAttempts = 0, locked = false, ghi log [QUẢN TRỊ] & lưu
+    UI --> Admin : Thông báo mở khóa tài khoản thành công
+else Tab 1 — Khóa khẩn cấp thẻ chủ thẻ
+    Admin -> UI : Chọn STK chủ thẻ -> nhấn "Khóa khẩn cấp"
+    UI -> Ctr : lockAccountEmergency(key)
+    Ctr -> DB : Đặt isLocked = true, xóa khỏi ACTIVE_SESSIONS, hủy OTP & ghi log [KHÓA KHẨN CẤP]
+    UI --> Admin : Thông báo đã khóa cứng thẻ & thu hồi phiên tức thì
+else Tab 1 — Lưu Email nhận OTP của chủ thẻ
+    Admin -> UI : Nhập Email mới -> nhấn "Lưu Email OTP"
+    UI -> Ctr : updateAccountEmail(key, email) -> lưu atm_data.dat & ghi log [BẢO MẬT]
+    UI --> Admin : Thông báo cập nhật Email OTP thành công
+else Tab 2 — Lưu & Gửi thử Email SMTP thật
+    Admin -> UI : Nhập Host, Port, Gmail, App Password, Email test -> "Lưu & Gửi Email Test thử"
+    UI -> Ctr : saveSmtpConfig(...) & SwingWorker gọi sendTestEmail(testEmail)
+    Ctr -> DB : Ghi smtp_config.properties & gửi thử qua smtp.gmail.com
+    UI --> Admin : Báo gửi Email Test thành công hoặc chi tiết lỗi xác thực 535/534
+end
+deactivate UI
+@enduml

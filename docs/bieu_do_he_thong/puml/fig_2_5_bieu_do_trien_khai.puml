@@ -1,0 +1,46 @@
+@startuml fig_2_5_bieu_do_trien_khai
+skinparam monochrome true
+skinparam shadowing false
+left to right direction
+title 2.5. Biểu đồ triển khai của hệ thống (EPU Bank ATM Java)
+
+node "<<device>> Client Terminals
+(ATM01 / ATM02 / ATM03)" as ATM {
+  artifact "ATMMainFrame.class & ReceiptDialog.class"
+  artifact "ATMConsoleApp.class"
+  artifact "BankSocketClient.class & SocketSecurityUtil.class"
+}
+
+node "<<device>> Admin Workstation
+(Trung tâm NOC)" as NOC {
+  artifact "NOCServerDashboardFrame.class"
+  artifact "AdminLoginDialog.class"
+}
+
+node "<<device>> Bank Application Server
+(127.0.0.1:8888)" as SRV {
+  artifact "BankSocketServer.class & BankSocketProtocol.class"
+  artifact "ATMService.class"
+  artifact "ATMNetworkManager.class"
+  artifact "EmailOtpService.class"
+}
+
+node "<<device>> Local Storage Host
+(D:\Java\EPU_Bank_ATM_Java)" as STOR {
+  artifact "FileStorageManager.class"
+  artifact "atm_data.dat"
+  artifact "atm_network.dat"
+  artifact "smtp_config.properties"
+  artifact "OTP_Inbox_<STK>.txt / BienLai_ATM_<STK>.txt"
+}
+
+node "<<device>> External Mail Server
+(smtp.gmail.com:587)" as MAIL {
+  artifact "Gmail SMTP Service (TLSv1.2 STARTTLS)"
+}
+
+ATM -- SRV : TCP Socket :8888 (HMAC-SHA256)
+NOC -- SRV : Direct Service & Shared Storage
+SRV -- STOR : Java Serialization & File I/O
+SRV -- MAIL : SMTP / TLSv1.2 :587
+@enduml

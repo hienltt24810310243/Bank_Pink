@@ -1,0 +1,56 @@
+@startuml fig_2_4_bieu_do_thanh_phan
+skinparam monochrome true
+skinparam shadowing false
+left to right direction
+title 2.4. Biểu đồ thành phần của hệ thống (EPU Bank ATM Java)
+
+package "Tầng Giao diện & Client" {
+  [ATM Kiosk GUI
+(ATMMainFrame, ReceiptDialog)] as GUI
+  [ATM Console Client
+(ATMConsoleApp)] as CON
+  [NOC Admin Dashboard
+(NOCServerDashboardFrame,
+AdminLoginDialog)] as NOC
+  [TCP Socket Client & HMAC
+(BankSocketClient, SocketSecurityUtil)] as SCLI
+}
+
+package "Tầng Mạng & Nghiệp vụ" {
+  [Bank Socket Server :8888
+(BankSocketServer, BankSocketProtocol)] as SSRV
+  [Core ATM & Security Service
+(ATMService - 5 lớp bảo mật)] as SVC
+  [ATM Network Monitor
+(ATMNetworkManager)] as NET
+  [Email OTP & SMTP Engine
+(EmailOtpService)] as OTP
+}
+
+package "Tầng Lưu trữ & Hệ thống ngoài" {
+  [File Storage Manager
+(ObjectInputStream / ObjectOutputStream)] as FSTOR
+  artifact "atm_data.dat" as FDATA
+  artifact "atm_network.dat" as FNET
+  artifact "smtp_config.properties" as FSMTP
+  artifact "OTP_Inbox_*.txt & BienLai_ATM_*.txt" as FTXT
+  [Gmail SMTP Server
+(smtp.gmail.com:587 TLSv1.2)] as MAIL
+}
+
+GUI --> SCLI
+CON --> SCLI
+SCLI --> SSRV : TCP :8888 (HMAC)
+GUI --> SVC : Fallback cục bộ
+NOC --> SVC
+NOC --> NET
+SSRV --> SVC
+SVC --> NET
+SVC --> OTP
+SVC --> FSTOR
+FSTOR --> FDATA
+NET --> FNET
+OTP --> FSMTP
+OTP --> FTXT
+OTP --> MAIL : STARTTLS
+@enduml

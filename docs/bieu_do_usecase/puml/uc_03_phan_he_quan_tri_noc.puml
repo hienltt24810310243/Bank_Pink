@@ -1,0 +1,40 @@
+@startuml
+left to right direction
+skinparam monochrome true
+skinparam shadowing false
+
+actor "Admin NOC" as Admin
+usecase "Quản trị hệ thống\n& Giám sát NOC" as Hub
+usecase "Đăng nhập Admin NOC\n(Khóa sai 3 lần)" as LoginNoc
+usecase "Đăng xuất NOC" as LogoutNoc
+usecase "Giám sát & Điều hành\nTrạm ATM" as StationMgr
+usecase "Quản lý Bảo mật Thẻ\n& Gmail SMTP" as SecMgr
+
+usecase "Giám sát Heartbeat\n(Timeout 4,5s)" as StMonitor
+usecase "Làm mới danh sách &\nXem Nhật ký Live Log" as StRefresh
+usecase "Đặt Chế độ Bảo trì\ntrạm ATM" as StMaint
+usecase "Kích hoạt Hoạt động\ntrở lại (Online)" as StOnline
+usecase "Nạp quỹ tiền mặt\n(+20/50/100/200M)" as StCash
+
+usecase "Mở khóa Thẻ /\nTài khoản Admin" as CardUnlock
+usecase "Khóa thẻ khẩn cấp\n& Thu hồi phiên" as CardFreeze
+usecase "Cập nhật Email OTP\ncho chủ thẻ" as CardEmail
+usecase "Cấu hình & Gửi thử\nGmail SMTP" as SmtpCfg
+
+Admin -- Hub
+Hub ..> LoginNoc : <<include>>
+LogoutNoc ..> Hub : <<extend>>
+StationMgr ..> Hub : <<extend>>
+SecMgr ..> Hub : <<extend>>
+
+StMonitor ..> StationMgr : <<extend>>
+StRefresh ..> StationMgr : <<extend>>
+StMaint ..> StationMgr : <<extend>>
+StOnline ..> StationMgr : <<extend>>
+StCash ..> StationMgr : <<extend>>
+
+CardUnlock ..> SecMgr : <<extend>>
+CardFreeze ..> SecMgr : <<extend>>
+CardEmail ..> SecMgr : <<extend>>
+SmtpCfg ..> SecMgr : <<extend>>
+@enduml

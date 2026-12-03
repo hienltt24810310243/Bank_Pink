@@ -1,0 +1,44 @@
+@startuml
+skinparam style strictuml
+skinparam monochrome true
+skinparam backgroundColor #FFFFFF
+hide footbox
+autonumber
+mainframe [Biểu đồ tuần tự chức năng Tùy chọn trường & In Biên lai ATM]
+
+actor "Chủ thẻ\n(Khách hàng)" as User
+boundary "frmLichSuGD\n(Bảng Lịch sử giao dịch)" as HistUI
+boundary "frmBienLai\n(Hộp thoại ReceiptDialog)" as ReceiptUI
+entity "e_TepBienLai\n(BienLai_ATM_<STK>.txt)" as FileSys
+
+User -> HistUI : Tích chọn các giao dịch muốn in ở cột [In] -> nhấn "In biên lai / Sao kê"
+activate HistUI
+HistUI -> HistUI : Lấy danh sách giao dịch được chọn (getSelectedHistoryTransactions)
+alt Có giao dịch nhưng chưa tích chọn dòng nào
+    HistUI --> User : Cảnh báo "Vui lòng tích chọn ít nhất 1 giao dịch muốn in!"
+else Hợp lệ
+    HistUI -> ReceiptUI : Mở hộp thoại ReceiptDialog(account, selectedList, stationName)
+    activate ReceiptUI
+    ReceiptUI -> ReceiptUI : rebuildPaperPreview() tạo bản xem trước mặc định
+    ReceiptUI --> User : Hiển thị cột tùy chọn trường thông tin & giấy xem trước
+
+    loop Chủ thẻ tùy biến nội dung muốn in
+        User -> ReceiptUI : Bật/tắt trường (Thông tin chung, Mã GD, Thời gian, Loại, Số tiền, Số dư, Trạng thái, từng GD)
+        ReceiptUI -> ReceiptUI : rebuildPaperPreview() dựng lại mẫu biên lai ngay lập tức
+        ReceiptUI --> User : Cập nhật bản xem trước theo thời gian thực
+    end
+
+    opt Chủ thẻ nhấn "Xuất biên lai (.txt) & Mở Notepad"
+        User -> ReceiptUI : Nhấn nút xuất biên lai ra tệp
+        ReceiptUI -> ReceiptUI : Kiểm tra đã chọn ít nhất 1 nội dung & 1 trường thông tin
+        ReceiptUI -> FileSys : Ghi mã UTF-8 BOM (\\uFEFF) & nội dung biên lai ra BienLai_ATM_<STK>.txt
+        activate FileSys
+        ReceiptUI -> FileSys : Thực thi ProcessBuilder("notepad.exe", path).start()
+        FileSys --> ReceiptUI : Mở tệp biên lai trên Notepad Windows
+        deactivate FileSys
+        ReceiptUI --> User : Thông báo xuất thành công & hiển thị biên lai
+    end
+    deactivate ReceiptUI
+end
+deactivate HistUI
+@enduml
