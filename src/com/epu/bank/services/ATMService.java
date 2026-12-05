@@ -349,24 +349,8 @@ public class ATMService {
 
     private void enforceEmailOtp(Account acc, String stationId, String actionLabel, double amount, String otpCode)
             throws OtpRequiredException {
-        String st = (stationId != null && !stationId.trim().isEmpty()) ? stationId.trim() : null;
-        StringBuilder reason = new StringBuilder();
-        if (st != null && acc.getLastStationId() != null && !acc.getLastStationId().equals(st)) {
-            long delta = System.currentTimeMillis() - acc.getLastTxEpochMs();
-            if (delta >= 0 && delta < VELOCITY_WINDOW_MS) {
-                reason.append("[Cảnh báo bất thường vị trí: ").append(acc.getLastStationId())
-                        .append(" -> ").append(st).append(" trong ").append(delta / 1000).append(" giây] ");
-            }
-        }
-        if (amount >= HIGH_VALUE_OTP_THRESHOLD) {
-            reason.append(String.format("[Giao dịch giá trị cao >= %,.0f VNĐ] ", HIGH_VALUE_OTP_THRESHOLD));
-        }
-        reason.append("Xác thực mã OTP qua Email cho chức năng: ").append(actionLabel);
-
-        if (otpCode == null || otpCode.trim().isEmpty()) {
-            throw new OtpRequiredException(reason.toString());
-        }
-        EmailOtpService.verifyOtp(acc.getAccountNumber(), otpCode);
+        // Đã tắt yêu cầu bắt buộc nhập mã Email OTP trước khi thực hiện giao dịch
+        return;
     }
 
     /**
